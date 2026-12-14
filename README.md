@@ -3,13 +3,77 @@ personal project
 
 # PS saree app
 
+PS is a saree shop: a website and phone app (JavaScript, Expo / React Native), a Python API, MongoDB and Kafka.
+Spark is not used.
+
+## What connects to what
+
 ```
-App / website ──> Python API ──> MongoDB (sarees)
-                      │
-                      └──> Kafka ──> sink ──> S3 ──> Athena ──> Tableau
+Website / app ──> API ──> MongoDB            (sarees, stock, orders)
+                   │
+                   └──> Kafka ──> sink ──> local-s3 folder, or S3     (views, bag adds, orders)
+                                                  ┆
+                                                  └┄┄> Athena ──> Tableau   (planned, not built)
 ```
 
-The app is Expo / React Native (Android, iPhone, web). The backend is in `backend/`.
+Docker Compose runs MongoDB, Kafka, the API and the sink. MongoDB Compass can read the database from this computer.
+
+## What each file does
+
+**Screens** (`src/app/`)
+
+| File | What it does | Connects to |
+|---|---|---|
+| `src/app/_layout.js` | Frame around every page, website header | `products.js`, `store.js`, `site.js` |
+| `src/app/(tabs)/_layout.js` | Phone tabs (hidden on the website) | the four tab screens |
+| `src/app/(tabs)/index.js` | Home: cover, new arrivals, occasions, weaves, colours | `filters.js`, `nav.js`, `ui.js` |
+| `src/app/(tabs)/shop.js` | List with search, filters and sort kept in the web address | `filters.js`, `ui.js` |
+| `src/app/product/[id].js` | One saree and similar ones, records a view | `api.js`, `store.js` |
+| `src/app/(tabs)/wishlist.js` | Saved sarees | `store.js` |
+| `src/app/(tabs)/bag.js` | Bag, quantity and total | `store.js` |
+| `src/app/checkout.js` | Delivery form, test order (no payment) | `api.js` |
+| `src/app/order-success.js` | Order number and total | `checkout.js` |
+
+**Shared app code**
+
+| File | What it does | Connects to |
+|---|---|---|
+| `src/components/ui.js` | Saree card, buttons, price | screens |
+| `src/components/site.js` | Header, menu, section titles, footer | `nav.js`, `store.js` |
+| `src/components/Icon.js`, `src/components/Icon.web.js` | Icons for phones and for the website | header, tabs, cards |
+| `src/lib/api.js` | The only file that calls the server | `backend/app/main.py` |
+| `src/lib/products.js` | Loads sarees; sample ones when no server is set | `api.js`, `data/products.json` |
+| `src/lib/store.js` | Bag and wishlist saved on the device | `api.js` |
+| `src/lib/filters.js` | Search, filter and sort rules | home, list |
+| `src/lib/nav.js` | Opens the list with one choice selected | header, home |
+| `src/lib/fonts.js`, `src/lib/fonts.web.js` | Fonts; the website one also adds the gold shine | `_layout.js` |
+| `src/theme.js` | Colours, fonts, rupee format | all screens |
+
+**Server** (`backend/`)
+
+| File | What it does | Connects to |
+|---|---|---|
+| `backend/app/main.py` | API addresses, request limits, admin key, local photos | MongoDB, `orders.py`, `events.py` |
+| `backend/app/orders.py` | Prices from the database, reserves stock, undoes on failure | MongoDB |
+| `backend/app/events.py` | Sends activity; the shop still works if Kafka is down | Kafka |
+| `backend/app/sink.py` | Saves activity every 60 seconds or 500 messages | Kafka, `storage.py` |
+| `backend/app/storage.py` | Writes files to S3, or a local folder | S3 / `local-s3/` |
+| `backend/app/jobs.py` | Adds sample sarees; copies the saree list to files | MongoDB, `storage.py` |
+| `backend/mongo-init.js` | Database login limited to shop data | MongoDB |
+| `backend/Dockerfile` | Builds the image for the API and sink | `docker-compose.yml` |
+| `backend/requirements.txt`, `backend/requirements-dev.txt` | Python libraries, and the test ones | `backend/Dockerfile` |
+| `backend/tests/test_flow.py` | Server tests | `backend/app/` |
+
+**Setup and data**
+
+| File | What it does |
+|---|---|
+| `docker-compose.yml` | Starts MongoDB, Kafka, API and sink |
+| `.env.example` | Template for `.env`, which holds the secrets and is never uploaded |
+| `app.json`, `package.json` | App name and JavaScript libraries |
+| `data/products.json`, `data/image-sources.md` | Sample sarees and photo credits |
+| `test/filters.test.mjs` | Filter tests |
+| `test/readme.test.mjs` | Fails if a code file is missing from this list |
 
 ## Run it on your computer
 
@@ -36,6 +100,10 @@ Put a new `https://` link in the product's `image_url`, using the admin call (Po
     Invoke-RestMethod -Method Patch http://localhost:8000/admin/products/SAR001 -Headers @{'X-Admin-Key'='YOUR_ADMIN_KEY'} -ContentType 'application/json' -Body '{"image_url":"https://example.com/photo.jpg"}'
 
 The same call changes `price`, `stock` and `is_active`. Then refresh the app.
+
+You can also edit a saree in MongoDB Compass (database `saree`, collection `product`).
+Photos kept in the `local-images/` folder show at `http://localhost:8000/images/FILE_NAME`.
+That folder stays on your computer and is not uploaded.
 
 ## Activity and snapshots
 

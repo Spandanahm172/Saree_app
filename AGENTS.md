@@ -8,6 +8,12 @@ Expo ships breaking changes every SDK release. APIs you remember are likely rena
 2. Fetch the matching versioned docs: `https://docs.expo.dev/versions/v<major>.0.0/`
 3. For anything else, fetch https://docs.expo.dev/llms.txt — an index of all Expo docs with corrections to common LLM misconceptions. Follow its links to the specific page you need; never answer from memory.
 
+## Keep the README current
+
+`README.md` lists what each file does and what connects to what. Whenever you add, remove, rename or
+rewire a file, update those tables and the diagram in the same change. `npm test` checks that every
+code file is listed.
+
 ## Commands
 
 Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
