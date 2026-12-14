@@ -1,0 +1,86 @@
+# docker compose up -d --build
+# Only the API is reachable, and only from this machine. MongoDB and Kafka are never exposed.
+
+x-backend: &backend
+  build:
+    context: .
+    dockerfile: backend/Dockerfile
+  restart: unless-stopped
+  environment: &env
+    MONGO_URL: mongodb://saree_api:${MONGO_APP_PASSWORD:?set it in .env}@mongo:27017/saree
+    KAFKA_BOOTSTRAP: kafka:9092
+    S3_BUCKET: ${S3_BUCKET:-}
+    AWS_DEFAULT_REGION: ${AWS_REGION:-ap-south-1}
+
+services:
+  mongo:
+    image: mongo:8.0
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?set it in .env}
+      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:?set it in .env}
+    volumes:
+      - mongo-data:/data/db
+      - ./backend/mongo-init.js:/docker-entrypoint-initdb.d/init.js:ro
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      retries: 20
+
+  kafka:
+    image: apache/kafka:4.1.0
+    restart: unless-stopped
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD", "/opt/kafka/bin/kafka-topics.sh", "--bootstrap-server", "localhost:9092", "--list"]
+      interval: 10s
+      retries: 20
+
+  api:
+    <<: *backend
+    environment:
+      <<: *env
+      ADMIN_KEY: ${ADMIN_KEY:-}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8081}
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      mongo: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+
+  sink:
+    <<: *backend
+    command: ["python", "-m", "app.sink"]
+    volumes:
+      - ./local-s3:/srv/local-s3
+    depends_on:
+      kafka: { condition: service_healthy }
+
+  # HTTPS for a hosted server: docker compose --profile hosted up -d --build
+  https:
+    image: caddy:2
+    profiles: [hosted]
+    restart: unless-stopped
+    command: ["caddy", "reverse-proxy", "--from", "${API_DOMAIN:-localhost}", "--to", "api:8000"]
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy-data:/data
+
+volumes:
+  mongo-data:
+  kafka-data:
+  caddy-data:

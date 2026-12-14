@@ -1,0 +1,5 @@
+fastapi==0.168.0
+uvicorn==0.56.0
+pymongo==4.20.3
+kafka-python==3.0.13
+boto3==1.44.23
