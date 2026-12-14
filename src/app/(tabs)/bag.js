@@ -44,7 +44,7 @@ export default function Bag() {
         <Text style={styles.name}>Total</Text>
         <Text style={styles.price}>{rupees(total)}</Text>
       </View>
-      <Button label="Checkout coming soon" disabled />
+      <Button label="Checkout" disabled={!total} onPress={() => router.push('/checkout')} />
     </ScrollView>
   );
 }

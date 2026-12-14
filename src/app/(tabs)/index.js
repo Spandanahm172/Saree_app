@@ -7,7 +7,11 @@ import { useProducts } from '../../lib/products';
 import { colors, serif, swatches } from '../../theme';
 
 const group = (key) => FILTER_GROUPS.find((g) => g.key === key);
-const shop = (params) => router.navigate({ pathname: '/shop', params: { ...params, t: Date.now() } });
+// Every visit from the home screen starts with only the choice made here.
+const shop = (choice) => {
+  const reset = Object.fromEntries([...FILTER_GROUPS.map((g) => g.key), 'q', 'sort', 'from'].map((k) => [k, undefined]));
+  router.navigate({ pathname: '/shop', params: { ...reset, ...choice } });
+};
 
 export default function Home() {
   const { products, loading, reload } = useProducts();
@@ -33,14 +37,14 @@ export default function Home() {
         <Text style={styles.heading}>Shop by occasion</Text>
         <View style={styles.row}>
           {filterOptions(products, group('occasion')).map((o) => (
-            <Chip key={o} label={o} onPress={() => shop({ occasion: o })} />
+            <Chip key={o} label={o} onPress={() => shop({ occasion: o, from: 'home' })} />
           ))}
         </View>
 
         <Text style={styles.heading}>Shop by colour</Text>
         <View style={styles.row}>
           {filterOptions(products, group('colour')).map((c) => (
-            <Pressable key={c} accessibilityRole="button" accessibilityLabel={`${c} sarees`} onPress={() => shop({ colour: c })} style={styles.swatchItem}>
+            <Pressable key={c} accessibilityRole="button" accessibilityLabel={`${c} sarees`} onPress={() => shop({ colour: c, from: 'home' })} style={styles.swatchItem}>
               <View style={[styles.swatch, { backgroundColor: swatches[c] ?? colors.gold }]} />
               <Text style={styles.swatchName}>{c}</Text>
             </Pressable>

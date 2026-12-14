@@ -39,7 +39,9 @@ export function StoreProvider({ children }) {
     });
   };
 
-  return <Context.Provider value={{ ...state, toggleWish, setQty }}>{children}</Context.Provider>;
+  const clearBag = () => setState((s) => ({ ...s, bag: {} }));
+
+  return <Context.Provider value={{ ...state, toggleWish, setQty, clearBag }}>{children}</Context.Provider>;
 }
 
 export const useStore = () => useContext(Context);

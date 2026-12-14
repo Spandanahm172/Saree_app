@@ -48,6 +48,13 @@ The same call changes `price`, `stock` and `is_active`. Then refresh the app.
 
       docker compose exec sink python -m app.jobs snapshot
 
+## Test orders
+
+Checkout saves an order in MongoDB and reserves stock. **No payment is taken.** Use made-up names and addresses.
+Kafka receives only the product and quantity, never the customer's details. To list the latest orders:
+
+    Invoke-RestMethod http://localhost:8000/admin/orders -Headers @{'X-Admin-Key'='YOUR_ADMIN_KEY'}
+
 ## Host it (testing)
 
 The simplest setup is one AWS server running the same Docker Compose file, plus one S3 bucket.
@@ -73,7 +80,7 @@ The simplest setup is one AWS server running the same Docker Compose file, plus 
 1. In Athena, create tables over the bucket (replace `YOUR_BUCKET`):
 
 ```sql
-CREATE EXTERNAL TABLE shop_events (event_id string, occurred_at string, type string, product_id string)
+CREATE EXTERNAL TABLE shop_events (event_id string, occurred_at string, type string, product_id string, quantity int)
 PARTITIONED BY (dt string)
 ROW FORMAT SERDE 'org.openx.data.jsonserde.JsonSerDe'
 LOCATION 's3://YOUR_BUCKET/events/';
@@ -100,7 +107,8 @@ A public GitHub repo and test dashboards with made-up data are fine. These stay 
 `.env`, MongoDB, Kafka, the S3 bucket and the admin key.
 
 Before real customers: make the repo and dashboards private, create new secrets, add backups for MongoDB
-(or move to MongoDB Atlas), monitoring, a privacy notice, and customer login and payments (not built yet).
+(or move to MongoDB Atlas), monitoring, a privacy notice, order confirmation, and customer login and payments (not built yet).
+Anyone can place a test order and reserve stock, so add payment or phone verification before launch.
 One server with one Kafka broker is for testing: if it fails, the shop is down and unsaved events can be lost.
 
 ## Tests

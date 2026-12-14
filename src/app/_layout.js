@@ -19,6 +19,8 @@ export default function RootLayout() {
         >
           <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'AARA' }} />
           <Stack.Screen name="product/[id]" options={{ title: 'AARA' }} />
+          <Stack.Screen name="checkout" options={{ title: 'Checkout' }} />
+          <Stack.Screen name="order-success" options={{ title: 'Order', headerBackVisible: false, headerLeft: () => null }} />
         </Stack>
       </StoreProvider>
     </ProductsProvider>

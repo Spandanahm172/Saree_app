@@ -109,3 +109,57 @@ def test_snapshot_writes_every_saree(db, tmp_path):
     assert snapshot(db, Storage(bucket="", folder=tmp_path)) == 18
     [saved] = tmp_path.rglob("products.jsonl")
     assert len(saved.read_text(encoding="utf-8").splitlines()) == 18
+
+
+def order(**changes):
+    body = {
+        "request_id": "r" * 32,
+        "customer": {"name": "Test Person", "phone": "9000000000", "address": "1 Sample Street, Area",
+                     "city": "Mysuru", "state": "Karnataka", "pincode": "570001"},
+        "items": [{"product_id": "SAR001", "quantity": 2}],
+        "expected_total": 19998,
+    }
+    body.update(changes)
+    return body
+
+
+def stock(db, product_id):
+    return db.product.find_one({"_id": product_id})["stock"]
+
+
+def test_order_reserves_stock_once_and_keeps_personal_data_out_of_events(db, client, publisher):
+    first = client.post("/orders", json=order())
+    again = client.post("/orders", json=order())
+    assert first.status_code == 201
+    assert again.json() == first.json()
+    assert stock(db, "SAR001") == 6
+    assert db.orders.count_documents({}) == 1
+    [event] = publisher.sent
+    assert set(event) == {"event_id", "occurred_at", "type", "product_id", "quantity"}
+
+
+def test_the_server_sets_the_price(db, client):
+    assert client.post("/orders", json=order(expected_total=2)).status_code == 409
+    assert stock(db, "SAR001") == 8
+
+
+def test_a_short_stocked_order_changes_nothing(db, client):
+    items = [{"product_id": "SAR001", "quantity": 1}, {"product_id": "SAR008", "quantity": 3}]
+    assert client.post("/orders", json=order(items=items, expected_total=9999 + 3 * 11499)).status_code == 409
+    assert (stock(db, "SAR001"), stock(db, "SAR008")) == (8, 2)
+    assert db.orders.count_documents({}) == 0
+
+
+@pytest.mark.parametrize("bad", [
+    {"items": []},
+    {"items": [{"product_id": "SAR001", "quantity": -1}]},
+    {"customer": {"name": "A"}},
+])
+def test_bad_orders_are_refused(client, bad):
+    assert client.post("/orders", json=order(**bad)).status_code == 422
+
+
+def test_only_the_admin_can_list_orders(client):
+    client.post("/orders", json=order())
+    assert client.get("/admin/orders").status_code == 401
+    assert len(client.get("/admin/orders", headers={"X-Admin-Key": KEY}).json()) == 1

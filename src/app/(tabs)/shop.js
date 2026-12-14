@@ -1,5 +1,5 @@
-import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useMemo, useState } from 'react';
 import { FlatList, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Chip, Empty, MAX_WIDTH, Notice, ProductCard, useGrid } from '../../components/ui';
@@ -12,31 +12,39 @@ export default function Shop() {
   const { products, loading, reload } = useProducts();
   const { columns, cardWidth } = useGrid();
   const insets = useSafeAreaInsets();
-  const [selected, setSelected] = useState({});
-  const [query, setQuery] = useState('');
-  const [sort, setSort] = useState(SORTS[0]);
   const [panel, setPanel] = useState(null); // 'filter' | 'sort' | null
 
-  // Arriving from "Shop by occasion / colour" on the home screen starts a fresh filter.
-  useEffect(() => {
-    if (!params.t) return;
-    const next = {};
-    for (const key of ['occasion', 'colour']) if (params[key]) next[key] = [params[key]];
-    setSelected(next);
-    setQuery('');
-  }, [params.t]);
+  // The address holds the filters, search and sort, so Back, Refresh and shared links all match the screen.
+  const selected = useMemo(() => {
+    const found = {};
+    for (const g of FILTER_GROUPS) if (params[g.key]) found[g.key] = String(params[g.key]).split('|');
+    return found;
+  }, [params]);
+  const query = params.q ? String(params.q) : '';
+  const sort = SORTS.includes(params.sort) ? params.sort : SORTS[0];
+
+  const filterParams = (next) =>
+    Object.fromEntries(FILTER_GROUPS.map((g) => [g.key, next[g.key]?.length ? next[g.key].join('|') : undefined]));
+  const setQuery = (q) => router.setParams({ q: q || undefined });
+  const setSort = (s) => router.setParams({ sort: s === SORTS[0] ? undefined : s });
 
   const results = useMemo(() => applyFilters(products, { selected, query, sort }), [products, selected, query, sort]);
   const active = Object.entries(selected).flatMap(([key, values]) => values.map((value) => ({ key, value })));
 
-  const toggle = (key, value) =>
-    setSelected((s) => {
-      const values = s[key] ?? [];
-      return { ...s, [key]: values.includes(value) ? values.filter((v) => v !== value) : [...values, value] };
-    });
-  const clear = () => {
-    setSelected({});
-    setQuery('');
+  const without = (key, value) => {
+    const values = selected[key] ?? [];
+    return { ...selected, [key]: values.includes(value) ? values.filter((v) => v !== value) : [...values, value] };
+  };
+  const toggle = (key, value) => router.setParams(filterParams(without(key, value)));
+  const clear = () => router.setParams({ ...filterParams({}), q: undefined, from: undefined });
+
+  // Removing the last filter returns a shopper who came from the home screen to the home screen.
+  const removeFilters = (next) => {
+    const nothingLeft = Object.values(next).every((v) => !v.length);
+    const cameFromHome = params.from === 'home';
+    if (!nothingLeft || !cameFromHome) return router.setParams(filterParams(next));
+    clear();
+    setTimeout(() => (router.canGoBack() ? router.back() : router.replace('/')), 0);
   };
 
   return (
@@ -60,9 +68,9 @@ export default function Shop() {
         {active.length > 0 && (
           <View style={[styles.row, { flexWrap: 'wrap' }]}>
             {active.map(({ key, value }) => (
-              <Chip key={key + value} active label={`${value}  ✕`} onPress={() => toggle(key, value)} />
+              <Chip key={key + value} active label={`${value}  ✕`} onPress={() => removeFilters(without(key, value))} />
             ))}
-            <Pressable accessibilityRole="button" onPress={clear}>
+            <Pressable accessibilityRole="button" onPress={() => removeFilters({})}>
               <Text style={styles.link}>Clear all</Text>
             </Pressable>
           </View>

@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from pymongo import MongoClient
 
 from .events import KafkaPublisher
+from .orders import Order, place_order
 
 
 class Event(BaseModel):
@@ -77,6 +78,7 @@ def create_app(db=None, publisher=None, admin_key: str | None = None, origins: s
     read_limit = Depends(RateLimit(120))
     event_limit = Depends(RateLimit(60))
     admin_limit = Depends(RateLimit(10))
+    order_limit = Depends(RateLimit(10))
 
     @app.get("/health")
     def health():
@@ -99,11 +101,24 @@ def create_app(db=None, publisher=None, admin_key: str | None = None, origins: s
         background.add_task(publisher.publish, record)
         return {"accepted": True}
 
-    @app.patch("/admin/products/{product_id}", dependencies=[admin_limit])
-    def update_product(product_id: str, update: ProductUpdate, x_admin_key: str = Header("")):
+    def require_admin(x_admin_key: str = Header("")):
         # Short keys are refused so a forgotten placeholder never opens the shop up.
         if len(admin_key) < 32 or not secrets.compare_digest(x_admin_key.encode(), admin_key.encode()):
             raise HTTPException(401, "Not allowed")
+
+    @app.post("/orders", status_code=201, dependencies=[order_limit])
+    def orders(order: Order, background: BackgroundTasks):
+        result, records = place_order(db, order)
+        for record in records:
+            background.add_task(publisher.publish, record)
+        return result
+
+    @app.get("/admin/orders", dependencies=[admin_limit, Depends(require_admin)])
+    def list_orders():
+        return list(db.orders.find({}, {"_id": 0}).sort("created_at", -1).limit(100))
+
+    @app.patch("/admin/products/{product_id}", dependencies=[admin_limit, Depends(require_admin)])
+    def update_product(product_id: str, update: ProductUpdate):
         changes = update.model_dump(exclude_none=True)
         if not changes:
             raise HTTPException(422, "Nothing to change")
