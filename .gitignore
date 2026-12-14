@@ -49,3 +49,4 @@ __pycache__/
 .pytest_cache/
 local-s3/
 .claude/
+local-images/

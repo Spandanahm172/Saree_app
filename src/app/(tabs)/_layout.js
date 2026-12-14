@@ -1,11 +1,12 @@
 import { Tabs } from 'expo-router/js-tabs';
-import { Platform, Text } from 'react-native';
+import { Platform } from 'react-native';
+import { Icon } from '../../components/Icon';
 import { useStore } from '../../lib/store';
 import { colors, serif } from '../../theme';
 
-const icon = (glyph) =>
+const icon = (name) =>
   function TabIcon({ color }) {
-    return <Text style={{ color, fontSize: 18, lineHeight: 22 }}>{glyph}</Text>;
+    return <Icon name={name} color={color} />;
   };
 
 export default function TabsLayout() {
@@ -18,16 +19,17 @@ export default function TabsLayout() {
         headerTitleStyle: { fontFamily: serif, color: colors.burgundy, letterSpacing: 2 },
         headerTitleAlign: 'center',
         sceneStyle: { backgroundColor: colors.ivory },
-        // Browsers have no safe-area padding, so the labels need the extra height there.
-        tabBarStyle: [{ backgroundColor: colors.paper, borderTopColor: colors.line }, Platform.OS === 'web' && { height: 60 }],
+        // On the website the shop header replaces the title bar and the bottom tabs.
+        headerShown: Platform.OS !== 'web',
+        tabBarStyle: [{ backgroundColor: colors.paper, borderTopColor: colors.line }, Platform.OS === 'web' && { display: 'none' }],
         tabBarActiveTintColor: colors.burgundy,
         tabBarInactiveTintColor: colors.muted,
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Home', headerTitle: 'AARA', tabBarIcon: icon('⌂') }} />
-      <Tabs.Screen name="shop" options={{ title: 'Sarees', headerTitle: 'The Saree Edit', tabBarIcon: icon('▦') }} />
-      <Tabs.Screen name="wishlist" options={{ title: 'Wishlist', tabBarIcon: icon('♡'), tabBarBadge: wishlist.length || undefined }} />
-      <Tabs.Screen name="bag" options={{ title: 'Bag', tabBarIcon: icon('◫'), tabBarBadge: inBag || undefined }} />
+      <Tabs.Screen name="index" options={{ title: 'Home', headerTitle: 'PS', tabBarIcon: icon('home') }} />
+      <Tabs.Screen name="shop" options={{ title: 'Sarees', headerTitle: 'The Saree Edit', tabBarIcon: icon('grid') }} />
+      <Tabs.Screen name="wishlist" options={{ title: 'Wishlist', tabBarIcon: icon('heart'), tabBarBadge: wishlist.length || undefined }} />
+      <Tabs.Screen name="bag" options={{ title: 'Bag', tabBarIcon: icon('bag'), tabBarBadge: inBag || undefined }} />
     </Tabs>
   );
 }

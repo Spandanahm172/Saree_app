@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { SectionTitle } from '../components/site';
 import { Button, Empty } from '../components/ui';
 import { API_URL, placeOrder } from '../lib/api';
 import { useProducts } from '../lib/products';
@@ -66,6 +67,7 @@ export default function Checkout() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+        <SectionTitle title="Checkout" />
         <Text style={styles.notice}>Test checkout: no payment is taken. Please use made-up details.</Text>
 
         <Text style={styles.heading}>Your order</Text>

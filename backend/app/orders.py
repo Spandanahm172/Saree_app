@@ -74,7 +74,7 @@ def place_order(db, order: Order) -> tuple[dict, list[dict]]:
 
     doc = {
         "_id": order.request_id,
-        "order_number": "AARA-" + secrets.token_hex(4).upper(),
+        "order_number": "PS-" + secrets.token_hex(4).upper(),
         "status": "pending",
         "payment": "none (test order)",
         "customer": order.customer.model_dump(),

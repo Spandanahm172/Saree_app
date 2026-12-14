@@ -2,11 +2,12 @@ import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Footer, SectionTitle } from '../../components/site';
 import { Button, Empty, MAX_WIDTH, Price, ProductCard, useGrid } from '../../components/ui';
 import { track } from '../../lib/api';
 import { useProducts } from '../../lib/products';
 import { useStore } from '../../lib/store';
-import { colors, serif } from '../../theme';
+import { colors, sans, serif } from '../../theme';
 
 export default function Product() {
   const { id } = useLocalSearchParams();
@@ -30,7 +31,7 @@ export default function Product() {
     ['Colour', p.colour],
     ['Work', p.work],
     ['Length', p.length_m && `${p.length_m} metres`],
-    ['Blouse', p.blouse_included ? 'Unstitched blouse piece included' : 'Not included'],
+    ['Blouse', p.blouse_included === undefined ? null : p.blouse_included ? 'Unstitched blouse piece included' : 'Not included'],
     ['Occasion', p.occasions?.join(' / ')],
     ['Care', p.care],
     ['Origin', p.origin],
@@ -42,7 +43,7 @@ export default function Product() {
       <View style={styles.page}>
         <View style={styles.top}>
           <View style={styles.photoColumn}>
-            <Image source={{ uri: p.image_url }} style={styles.photo} contentFit="cover" />
+            <Image source={{ uri: p.image_url }} style={styles.photo} contentFit="cover" contentPosition="top" />
             {p.image_credit && <Text style={styles.credit}>{p.image_credit}</Text>}
           </View>
           <View style={styles.info}>
@@ -57,7 +58,7 @@ export default function Product() {
             ) : (
               <Button label="Add to bag" onPress={() => setQty(p.id, 1)} />
             )}
-            <Button outline label={wishlist.includes(p.id) ? '♥  Saved to wishlist' : '♡  Add to wishlist'} onPress={() => toggleWish(p.id)} />
+            <Button outline label={wishlist.includes(p.id) ? 'Saved to wishlist' : 'Add to wishlist'} onPress={() => toggleWish(p.id)} />
             <View>
               {details.map(([k, v]) => (
                 <View key={k} style={styles.detail}>
@@ -70,7 +71,7 @@ export default function Product() {
         </View>
         {similar.length > 0 && (
           <>
-            <Text style={styles.name}>Similar sarees</Text>
+            <SectionTitle eyebrow="More like this" title="You may also like" />
             <View style={styles.similar}>
               {similar.map((x) => (
                 <ProductCard key={x.id} product={x} width={cardWidth} />
@@ -79,22 +80,23 @@ export default function Product() {
           </>
         )}
       </View>
+      <Footer />
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center', padding: 16, gap: 24 },
-  top: { flexDirection: 'row', flexWrap: 'wrap', gap: 24 },
+  page: { width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center', padding: 16, paddingTop: 28 },
+  top: { flexDirection: 'row', flexWrap: 'wrap', gap: 48 },
   photoColumn: { flexGrow: 1, flexBasis: 320 },
-  photo: { width: '100%', aspectRatio: 4 / 5, borderRadius: 8, backgroundColor: colors.line },
+  photo: { width: '100%', aspectRatio: 4 / 5, borderRadius: 18, backgroundColor: colors.line },
   credit: { fontSize: 10, color: colors.muted, marginTop: 4 },
-  info: { flexGrow: 1, flexBasis: 320, gap: 12 },
-  name: { fontFamily: serif, fontSize: 24, color: colors.charcoal },
-  body: { color: colors.muted, lineHeight: 20 },
+  info: { flexGrow: 1, flexBasis: 320, gap: 14 },
+  name: { fontFamily: serif, fontSize: 38, lineHeight: 42, color: colors.charcoal },
+  body: { fontFamily: sans, fontSize: 15, color: colors.muted, lineHeight: 24 },
   low: { color: colors.burgundy, fontWeight: '600' },
   detail: { flexDirection: 'row', paddingVertical: 9, borderBottomWidth: 1, borderColor: colors.line },
-  key: { width: 100, color: colors.muted },
-  value: { flex: 1, color: colors.charcoal },
-  similar: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  key: { width: 110, color: colors.muted, fontFamily: sans },
+  value: { flex: 1, color: colors.charcoal, fontFamily: sans },
+  similar: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
 });

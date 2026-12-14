@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SectionTitle } from '../../components/site';
 import { Button, Empty } from '../../components/ui';
 import { useProducts } from '../../lib/products';
 import { useStore } from '../../lib/store';
@@ -17,10 +18,11 @@ export default function Bag() {
 
   return (
     <ScrollView contentContainerStyle={styles.page}>
+      <SectionTitle title="Your bag" />
       {items.map((p) => (
         <View key={p.id} style={styles.item}>
           <Pressable accessibilityLabel={p.name} onPress={() => router.push(`/product/${p.id}`)}>
-            <Image source={{ uri: p.image_url }} style={styles.photo} contentFit="cover" />
+            <Image source={{ uri: p.image_url }} style={styles.photo} contentFit="cover" contentPosition="top" />
           </Pressable>
           <View style={{ flex: 1, gap: 6 }}>
             <Text style={styles.name}>{p.name}</Text>

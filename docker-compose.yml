@@ -1,5 +1,5 @@
 # docker compose up -d --build
-# Only the API is reachable, and only from this machine. MongoDB and Kafka are never exposed.
+# The API and MongoDB (for Compass) are reachable from this machine only. Kafka is never exposed.
 
 x-backend: &backend
   build:
@@ -20,6 +20,8 @@ services:
       MONGO_INITDB_ROOT_USERNAME: root
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?set it in .env}
       MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:?set it in .env}
+    ports:
+      - "127.0.0.1:27017:27017"  # this machine only, so MongoDB Compass can connect
     volumes:
       - mongo-data:/data/db
       - ./backend/mongo-init.js:/docker-entrypoint-initdb.d/init.js:ro
@@ -54,6 +56,9 @@ services:
       <<: *env
       ADMIN_KEY: ${ADMIN_KEY:-}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8081}
+      IMAGE_DIR: /srv/local-images
+    volumes:
+      - ./local-images:/srv/local-images:ro
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:

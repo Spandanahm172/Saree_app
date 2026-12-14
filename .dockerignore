@@ -4,3 +4,4 @@ backend/.venv
 .git
 local-s3
 dist
+local-images/

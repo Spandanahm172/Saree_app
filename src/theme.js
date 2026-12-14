@@ -1,16 +1,19 @@
 import { Platform } from 'react-native';
 
 export const colors = {
-  ivory: '#F3EDE3',
-  paper: '#FBF8F2',
-  burgundy: '#692D39',
-  gold: '#D3B77A',
-  charcoal: '#292725',
-  muted: '#6F6A65',
-  line: '#E2D8C8',
+  ivory: '#FDFAF4', // page
+  sand: '#F3ECDF', // section bands
+  paper: '#FFFFFF',
+  burgundy: '#5E2231',
+  gold: '#C9A14A',
+  charcoal: '#2A2421',
+  muted: '#756C64',
+  line: '#E8DFD0',
 };
 
-export const serif = Platform.select({ ios: 'Georgia', android: 'serif', default: 'Georgia, serif' });
+// The website loads these two fonts (see lib/fonts.web.js); phones use their own.
+export const serif = Platform.select({ ios: 'Georgia', android: 'serif', default: '"Cormorant Garamond", Georgia, serif' });
+export const sans = Platform.select({ web: 'Jost, "Segoe UI", sans-serif', default: undefined });
 
 export const swatches = {
   Red: '#B3261E', Maroon: '#6E1F2C', Pink: '#C9788C', Orange: '#D9691E', Gold: '#C2A14D',

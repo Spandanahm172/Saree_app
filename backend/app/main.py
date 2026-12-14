@@ -1,5 +1,6 @@
 """Saree API. The only thing the app talks to: it never reaches MongoDB or Kafka directly."""
 
+import mimetypes
 import os
 import secrets
 import time
@@ -10,6 +11,7 @@ from typing import Literal
 
 from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 from pymongo import MongoClient
 
@@ -79,6 +81,13 @@ def create_app(db=None, publisher=None, admin_key: str | None = None, origins: s
     event_limit = Depends(RateLimit(60))
     admin_limit = Depends(RateLimit(10))
     order_limit = Depends(RateLimit(10))
+
+    # Product photos kept on this machine until they move to S3.
+    image_dir = os.getenv("IMAGE_DIR", "")
+    if os.path.isdir(image_dir):
+        mimetypes.add_type("image/avif", ".avif")
+        mimetypes.add_type("image/webp", ".webp")
+        app.mount("/images", StaticFiles(directory=image_dir), name="images")
 
     @app.get("/health")
     def health():

@@ -1,7 +1,7 @@
 # Saree_app
 personal project
 
-# AARA saree app
+# PS saree app
 
 ```
 App / website ──> Python API ──> MongoDB (sarees)

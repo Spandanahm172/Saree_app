@@ -2,10 +2,11 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { FlatList, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Footer, SectionTitle } from '../../components/site';
 import { Button, Chip, Empty, MAX_WIDTH, Notice, ProductCard, useGrid } from '../../components/ui';
 import { applyFilters, FILTER_GROUPS, filterOptions, SORTS } from '../../lib/filters';
 import { useProducts } from '../../lib/products';
-import { colors, serif } from '../../theme';
+import { colors, sans, serif } from '../../theme';
 
 export default function Shop() {
   const params = useLocalSearchParams();
@@ -50,6 +51,21 @@ export default function Shop() {
   return (
     <View style={{ flex: 1 }}>
       <Notice />
+      <FlatList
+        key={columns}
+        data={results}
+        numColumns={columns}
+        keyExtractor={(p) => p.id}
+        renderItem={({ item }) => <ProductCard product={item} width={cardWidth} />}
+        columnWrapperStyle={styles.gridRow}
+        refreshing={loading}
+        onRefresh={reload}
+        ListFooterComponent={<Footer />}
+        ListEmptyComponent={loading ? null : <Empty title="No sarees match your choices." action="Clear all" onPress={clear} />}
+        // An element, not a function, so the search box keeps its focus while typing.
+        ListHeaderComponent={
+          <>
+      <SectionTitle eyebrow="The collection" title={active.length === 1 ? `${active[0].value} sarees` : 'All sarees'} />
       <View style={styles.bar}>
         <TextInput
           value={query}
@@ -76,18 +92,8 @@ export default function Shop() {
           </View>
         )}
       </View>
-
-      <FlatList
-        key={columns}
-        data={results}
-        numColumns={columns}
-        keyExtractor={(p) => p.id}
-        renderItem={({ item }) => <ProductCard product={item} width={cardWidth} />}
-        columnWrapperStyle={{ gap: 12 }}
-        contentContainerStyle={styles.list}
-        refreshing={loading}
-        onRefresh={reload}
-        ListEmptyComponent={loading ? null : <Empty title="No sarees match your choices." action="Clear all" onPress={clear} />}
+          </>
+        }
       />
 
       <Modal visible={panel !== null} transparent animationType="slide" onRequestClose={() => setPanel(null)}>
@@ -127,11 +133,11 @@ export default function Shop() {
 
 const styles = StyleSheet.create({
   bar: { width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center', padding: 16, paddingBottom: 4, gap: 10 },
-  search: { backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.line, borderRadius: 6, paddingHorizontal: 14, paddingVertical: 10, color: colors.charcoal },
+  search: { backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.line, borderRadius: 30, paddingHorizontal: 20, paddingVertical: 12, color: colors.charcoal, fontFamily: sans },
   row: { flexDirection: 'row', gap: 8, alignItems: 'center' },
-  count: { flex: 1, color: colors.muted },
+  count: { flex: 1, color: colors.muted, fontFamily: sans },
   link: { color: colors.burgundy, textDecorationLine: 'underline', padding: 6 },
-  list: { width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center', padding: 16, gap: 20 },
+  gridRow: { width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center', paddingHorizontal: 16, gap: 16, marginTop: 28 },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' },
   sheet: { maxHeight: '80%', width: '100%', maxWidth: 620, alignSelf: 'center', backgroundColor: colors.ivory, borderTopLeftRadius: 16, borderTopRightRadius: 16, padding: 16, gap: 12 },
   sheetTitle: { fontFamily: serif, fontSize: 20, color: colors.burgundy },
